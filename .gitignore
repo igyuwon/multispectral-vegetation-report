@@ -1,0 +1,16 @@
+# --- 비밀 정보 ---
+.api_keys
+.env
+
+# --- 농장 API 응답 캐시 (실행 시 재생성) ---
+cache/
+
+# --- 대용량 데이터 ---
+*.tif
+*.tiff
+
+# --- Python / 기타 ---
+__pycache__/
+*.pyc
+*.log
+.DS_Store
