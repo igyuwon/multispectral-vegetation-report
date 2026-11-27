@@ -5,6 +5,7 @@ PDF 생성 모듈
 """
 import subprocess
 import shutil
+import tempfile
 from pathlib import Path
 
 from utils.build_docx import markdown_to_docx
@@ -48,11 +49,15 @@ def markdown_to_pdf(
     print(" 완료")
     
     # 2) LibreOffice로 PDF 변환
+    # 같은 사용자 프로필로 soffice 가 동시에 여러 개 뜨면 서로 충돌해
+    # 변환이 조용히 실패하므로, 호출마다 임시 프로필 디렉터리를 따로 쓴다.
     print(f"  [2/2] PDF 변환 중...", end="", flush=True)
+    profile_dir = tempfile.mkdtemp(prefix="lo_profile_")
     try:
         result = subprocess.run(
             [
                 soffice,
+                f"-env:UserInstallation=file://{profile_dir}",
                 "--headless",
                 "--convert-to", "pdf",
                 "--outdir", str(output_dir),
@@ -60,13 +65,15 @@ def markdown_to_pdf(
             ],
             capture_output=True,
             text=True,
-            timeout=120,
+            timeout=180,
         )
         if result.returncode != 0:
             raise RuntimeError(f"LibreOffice 변환 실패:\n{result.stderr}")
         print(" 완료")
     except subprocess.TimeoutExpired:
-        raise RuntimeError("LibreOffice 변환 타임아웃 (120초 초과)")
+        raise RuntimeError("LibreOffice 변환 타임아웃 (180초 초과)")
+    finally:
+        shutil.rmtree(profile_dir, ignore_errors=True)
     
     # LibreOffice는 자동으로 .docx → .pdf 이름으로 저장하므로 이름 조정
     auto_pdf = output_dir / f"{docx_path.stem}.pdf"
